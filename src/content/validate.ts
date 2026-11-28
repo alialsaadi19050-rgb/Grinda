@@ -53,6 +53,9 @@ export function validateExercise(ex: Exercise, opts: { figureExists?: (src: stri
     }
     checkFigures(where, p.figures)
     checkFigures(where, p.facitFigures)
+    checkFigures(where, p.solutionFigures)
+    const marks = (p.solution ?? '').split('\n').filter((l) => l.trim() === '[[figur]]').length
+    if (marks > (p.solutionFigures?.length ?? 0)) err(where, `lösningen har ${marks} [[figur]] men bara ${p.solutionFigures?.length ?? 0} figurer`)
     for (const m of checkAnswer(p.answer)) err(where, m)
     // En deluppgift med bokstav måste ha en text eller en egen figur – annars ser den ut att saknas.
     if (p.label && !(p.prompt ?? '').trim() && !p.figures?.length && ex.parts.length > 1) err(where, 'deluppgiften är tom: lägg till text eller en figur till just den')

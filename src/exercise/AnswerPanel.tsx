@@ -7,6 +7,7 @@ import { exprToRegions } from '../check/vennInput.ts'
 import { attemptsFor, currentRound, recordAttempt, type Attempt } from '../storage/db.ts'
 import { MathText } from '../ui/MathText.tsx'
 import { Figures } from '../ui/Figure.tsx'
+import { Solution } from './Solution.tsx'
 import { Check, ChevronRight, Lightbulb, Sparkle } from '../design/icons.tsx'
 import { AskAi } from '../ai/AskAi.tsx'
 import { MaxBackdrop, MaxButton, useMaximize } from '../ui/Maximize.tsx'
@@ -542,7 +543,7 @@ function AnswerField({ ex, index, part, previous, onSolved, onAttempt }: { ex: E
           {part.ownSolution && <p className="ex-own">Egen lösning – källan har inget facit för den här uppgiften.</p>}
           <MathText text={`**${part.ownSolution ? 'Svar' : 'Facit'}:** ${part.facit}`} />
           <Figures figures={part.facitFigures} />
-          {part.solution && <MathText className="ex-solution" text={part.solution} />}
+          {part.solution && <Solution className="ex-solution" text={part.solution} figures={part.solutionFigures} />}
         </div>
       )}
       {showFacit && facitMax.max && <MaxBackdrop onClose={() => facitMax.setMax(false)} />}

@@ -167,8 +167,10 @@ export interface Part {
   motivation?: boolean
   /** Bokens ledtråd (blå text). */
   hint?: string
-  /** Bokens lösning eller motivering (blå text). */
+  /** Lösning eller förklaring. En rad med bara [[figur]] visar nästa figur i solutionFigures där. */
   solution?: string
+  /** Grafer och figurer till lösningen. De som inte har någon [[figur]]-rad hamnar sist. */
+  solutionFigures?: Figure[]
   /** Facit och lösning är egna (källan har inget facit för uppgiften). */
   ownSolution?: boolean
   needsReview?: boolean

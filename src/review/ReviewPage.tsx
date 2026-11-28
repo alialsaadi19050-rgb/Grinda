@@ -5,6 +5,7 @@ import { describeAnswer } from '../content/describe.ts'
 import { checkAnswer } from '../content/validate.ts'
 import { MathText } from '../ui/MathText.tsx'
 import { Figures } from '../ui/Figure.tsx'
+import { Solution } from '../exercise/Solution.tsx'
 import { PageViewer } from './PageViewer.tsx'
 import './review.css'
 
@@ -347,7 +348,7 @@ function PartView({ ex, part, editing, onChange }: { ex: Exercise; part: Part; e
       {part.solution && (
         <details className="extra">
           <summary>Lösning / motivering</summary>
-          <MathText text={part.solution} />
+          <Solution text={part.solution} figures={part.solutionFigures} />
         </details>
       )}
 

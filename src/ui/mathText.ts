@@ -16,6 +16,14 @@ function renderMath(tex: string, display: boolean): string {
 function inline(src: string): string {
   let out = ''
   let i = 0
+  // Fetstil kan omsluta matte, t.ex. **Steg 1: Lös $\cos x = 0{,}5$.** – därför räknas ** över hela
+  // raden och inte bara inom textbitarna mellan formlerna.
+  let bold = false
+  const text = (chunk: string) =>
+    escapeHtml(chunk)
+      .split('**')
+      .map((part, k) => (k === 0 ? '' : (bold = !bold) ? '<strong>' : '</strong>') + part.replace(/\*(.+?)\*/g, '<em>$1</em>'))
+      .join('')
   while (i < src.length) {
     if (src.startsWith('$$', i)) {
       const end = src.indexOf('$$', i + 2)
@@ -35,12 +43,10 @@ function inline(src: string): string {
     }
     const nextMath = src.indexOf('$', i)
     const chunk = src.slice(i, nextMath === -1 ? src.length : nextMath === i ? i + 1 : nextMath)
-    out += escapeHtml(chunk)
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    out += text(chunk)
     i += chunk.length
   }
-  return out
+  return bold ? out + '</strong>' : out
 }
 
 function table(lines: string[]): string {
