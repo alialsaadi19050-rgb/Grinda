@@ -62,6 +62,9 @@ function table(lines: string[]): string {
   )
 }
 
+/** En rad text med matte, utan stycke runt (för knappar och korta etiketter). */
+export const mathInlineToHtml = (src: string): string => (src ? inline(src) : '')
+
 export function mathTextToHtml(src: string): string {
   if (!src) return ''
   return src

@@ -239,7 +239,35 @@ export type LessonBlock =
   /** Ett löst exempel som visas steg för steg. */
   | { type: 'example'; title: string; prompt: string; figures?: Figure[]; steps: LessonStep[]; answer?: string }
   /** En fråga att testa sig själv på, med samma rättning som uppgifterna. */
-  | { type: 'check'; prompt: string; figures?: Figure[]; answer: Answer; solution: string; hint?: string }
+  | { type: 'check'; prompt: string; figures?: Figure[]; answer: Answer; solution: string; hint?: string; level?: Grade }
+  /**
+   * En svår uppgift som löses ett steg i taget. Varje steg rättas (eller visas om det saknar svar),
+   * och sist kommer ett fullständigt svar och hur det bedöms.
+   */
+  | {
+      type: 'problem'
+      level: Grade
+      title: string
+      prompt: string
+      figures?: Figure[]
+      /** Vad som gör uppgiften till en E-, C- eller A-uppgift. */
+      why?: string
+      steps: ProblemStep[]
+      /** Ett fullständigt svar som det ska se ut på provet. */
+      model?: string
+      /** Vad som ger poäng, nivå för nivå. */
+      rubric?: { level: Grade; text: string }[]
+      /** Uppgifter i boken att prova sedan (id:n). */
+      practice?: string[]
+    }
+  /** Sätt stegen i rätt ordning. `items` står i rätt ordning och blandas när de visas. */
+  | { type: 'order'; title?: string; prompt: string; items: string[]; explain?: string }
+  /** Hitta raden med felet i en lösning. */
+  | { type: 'spot'; title?: string; prompt: string; lines: string[]; wrong: number; explain: string }
+  /** Para ihop två och två. Högerkolumnen blandas när den visas. */
+  | { type: 'match'; title?: string; prompt: string; pairs: { left: string; right: string; figure?: Figure }[]; explain?: string }
+  /** Samma område på E-, C- och A-nivå, så att man ser vad som gör en fråga svårare. */
+  | { type: 'ladder'; title: string; rungs: { level: Grade; prompt: string; answer: string; note: string }[] }
   /** En eller flera figurer. */
   | { type: 'figure'; figures: Figure[]; caption?: string }
   /** Tips, t.ex. om räknaren. */
@@ -277,6 +305,29 @@ export type AnimationKind =
   | 'diffraction'
   | 'interference'
   | 'earthquake'
+  // Matte 4: grafer med reglage
+  | 'm4-circle'
+  | 'm4-wave'
+  | 'm4-solutions'
+  | 'm4-asinbcos'
+  | 'm4-sector'
+  | 'm4-tangent'
+  | 'm4-model'
+
+/** Betygsnivå för en fråga i genomgångarna. */
+export type Grade = 'E' | 'C' | 'A'
+
+/** Ett steg i en uppgift som löses steg för steg. */
+export interface ProblemStep {
+  /** Vad eleven ska göra i steget. */
+  ask: string
+  /** Svaret som rättas. Utan svar är steget en tankefråga som eleven själv visar svaret på. */
+  answer?: Answer
+  hint?: string
+  /** Förklaringen som visas när steget är klart. */
+  explain: string
+  figures?: Figure[]
+}
 
 /** Ett steg i ett exempel: text, eventuellt med en figur. */
 export type LessonStep = string | { text: string; figures?: Figure[] }

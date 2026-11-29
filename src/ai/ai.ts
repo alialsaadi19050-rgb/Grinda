@@ -311,6 +311,14 @@ function describeLesson(l: Lesson): string {
     else if (b.type === 'think') lines.push(`Tänk efter: ${b.prompt} (svar: ${b.answer})`)
     else if (b.type === 'mistake') lines.push(`Vanligt misstag – ${b.title}: ${b.text}`)
     else if (b.type === 'summary') lines.push(`Sammanfattning: ${b.items.join('; ')}`)
+    else if (b.type === 'problem')
+      lines.push(`${b.level}-uppgift steg för steg – ${b.title}: ${b.prompt}
+Steg: ${b.steps.map((s, i) => `${i + 1}. ${s.ask} → ${s.explain}`).join(' ')}${b.model ? `
+Fullständigt svar: ${b.model}` : ''}`)
+    else if (b.type === 'order') lines.push(`Sätt i ordning: ${b.prompt} Rätt ordning: ${b.items.join(' → ')}`)
+    else if (b.type === 'spot') lines.push(`Hitta felet: ${b.prompt} Rader: ${b.lines.map((l, i) => `(${i + 1}) ${l}`).join(' ')} Felet finns på rad ${b.wrong + 1}: ${b.explain}`)
+    else if (b.type === 'match') lines.push(`Para ihop: ${b.prompt} ${b.pairs.map((p) => `${p.left || p.figure?.alt || ''} ↔ ${p.right}`).join('; ')}`)
+    else if (b.type === 'ladder') lines.push(`Tre nivåer – ${b.title}: ${b.rungs.map((r) => `${r.level}: ${r.prompt} (${r.answer}; ${r.note})`).join(' ')}`)
     lines.push('')
   }
   return lines.join('\n')

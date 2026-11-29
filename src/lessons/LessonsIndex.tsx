@@ -7,7 +7,7 @@ import { Nav, useContent } from '../library/Library.tsx'
 import { useProgress } from '../progress/progress.ts'
 import { SettingsDialog } from '../settings/SettingsDialog.tsx'
 import { ThemeEditor } from '../design/ThemeEditor.tsx'
-import { lessonHref, practiceHref, useLessons } from './data.ts'
+import { isTask, lessonHref, practiceHref, useLessons } from './data.ts'
 import { useLessonProgress } from './progress.ts'
 import '../library/library.css'
 import './lessons.css'
@@ -51,7 +51,7 @@ export function LessonsIndex() {
               .filter((l) => l.section === s.id)
               .map((l) => {
                 const p = lp[l.id]
-                const checks = l.blocks.filter((b) => b.type === 'check').length
+                const tasks = l.blocks.flatMap((b, i) => (isTask(b) ? [i] : []))
                 const inTopic = content.exercises.filter((e) => e.topic === l.topic)
                 const topic = { total: inTopic.length, solved: inTopic.filter((e) => progress.byExercise[e.id].status === 'correct').length }
                 return (
@@ -70,7 +70,7 @@ export function LessonsIndex() {
                       </a>
                       <p>{l.summary}</p>
                       <span className="li-meta">
-                        ≈ {l.minutes} min · {(p?.checks.length ?? 0)}/{checks} testfrågor
+                        ≈ {l.minutes} min · {tasks.filter((i) => p?.checks.includes(i)).length}/{tasks.length} övningar
                       </span>
                       {(() => {
                         const st = lessonExamStatus(l)

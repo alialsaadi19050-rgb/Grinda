@@ -4,9 +4,9 @@
  * och kort med tydliga kanter i stället för glas och brus.
  */
 :root {
-  --font-ui: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ui: 'Nunito Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Bricolage Grotesque Variable', 'Nunito Variable', system-ui, sans-serif;
-  --font-book: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  --font-book: 'Nunito Variable', system-ui, sans-serif;
   --radius: 18px;
   --card-radius: 22px;
   --press: 4px;

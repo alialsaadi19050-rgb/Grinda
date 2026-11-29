@@ -83,3 +83,34 @@
 :root[data-theme='light'] .anim-stage canvas {
   background: rgba(255, 255, 255, 0.8);
 }
+.anim-stage canvas.drag {
+  cursor: grab;
+}
+.anim-stage canvas.drag:active {
+  cursor: grabbing;
+}
+.anim-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font: 600 14px/1.4 var(--font-ui);
+}
+.anim-status.ok {
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent-text);
+}
+.anim-next {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 700 13.5px/1 var(--font-ui);
+}

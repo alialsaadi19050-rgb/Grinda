@@ -3,18 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { lessonExamStatus } from '../exam/exams.ts'
 import type { Exercise, LessonBlock } from '../content/types.ts'
-import { lessonBack, lessonHref, practiceHref, useLessons } from './data.ts'
-import { checkAnswer, type CheckStatus } from '../check/check.ts'
-import { MathInput, type MathInputHandle } from '../check/MathInput.tsx'
+import { isTask, lessonBack, lessonHref, practiceHref, useLessons } from './data.ts'
 import { Animation } from './anim/index.tsx'
-import { inputKind } from '../exercise/AnswerPanel.tsx'
+import { AnswerBox, GradeBadge, LadderBlock, MatchBlock, OrderBlock, ProblemBlock, SpotBlock } from './interactive.tsx'
 import { AskAi } from '../ai/AskAi.tsx'
 import { MathText } from '../ui/MathText.tsx'
 import { Figures } from '../ui/Figure.tsx'
 import { Check, ChevronLeft, ChevronRight, Lightbulb, Sparkle } from '../design/icons.tsx'
 import { useContent } from '../library/Library.tsx'
 import { markCheck, markDone, markSeen, useLessonProgress } from './progress.ts'
-import { updateSettings, useSettings } from '../settings/settings.ts'
 import '../library/library.css'
 import '../exercise/exercise.css'
 import './lessons.css'
@@ -49,7 +46,12 @@ export function LessonPage({ id }: { id: string }) {
   if (!lesson) return <div className="mk-loading">Hittar ingen genomgång som heter ”{id}”.</div>
   const next = lessons[index + 1]
   const p = progress[lesson.id] ?? { checks: [] }
-  const checks = lesson.blocks.flatMap((b, i) => (b.type === 'check' ? [i] : []))
+  const checks = lesson.blocks.flatMap((b, i) => (isTask(b) ? [i] : []))
+  const solvedCount = checks.filter((i) => p.checks.includes(i)).length
+  const exerciseLabel = (eid: string) => {
+    const e = content?.exercises.find((x) => x.id === eid)
+    return e ? (/^\d/.test(String(e.number)) ? `uppgift ${e.number}` : String(e.number)) : null
+  }
   const examples = lesson.blocks.filter((b) => b.type === 'example').length
   const practice = content?.exercises.filter((e: Exercise) => e.topic === lesson.topic).length
   const section = content?.index.chapters.flatMap((c) => c.sections).find((s) => s.id === lesson.section)
@@ -78,9 +80,9 @@ export function LessonPage({ id }: { id: string }) {
           <p className="ls-summary">{lesson.summary}</p>
           <p className="ls-meta">
             <span>≈ {lesson.minutes} min</span>
-            <span>{examples} exempel</span>
+            {examples > 0 && <span>{examples} exempel</span>}
             <span>
-              {p.checks.length} av {checks.length} testfrågor
+              {solvedCount} av {checks.length} övningar
             </span>
             <span>Boksidor {lesson.pages.join(', ')}</span>
           </p>
@@ -105,7 +107,7 @@ export function LessonPage({ id }: { id: string }) {
         })()}
 
         {lesson.blocks.map((b, i) => (
-          <Block key={`${lesson.id}-${i}`} block={b} solved={p.checks.includes(i)} onSolved={() => markCheck(lesson.id, i)} />
+          <Block key={`${lesson.id}-${i}`} block={b} solved={p.checks.includes(i)} onSolved={() => markCheck(lesson.id, i)} exerciseLabel={exerciseLabel} />
         ))}
 
         <section className={`ls-end ${p.done ? 'done' : ''}`}>
@@ -113,7 +115,7 @@ export function LessonPage({ id }: { id: string }) {
           <p>
             {p.done
               ? 'Nu är det dags att öva. Uppgifterna börjar lätt och blir svårare.'
-              : `Markera genomgången som klar när du förstått reglerna och exemplen${checks.length ? ` – du har klarat ${p.checks.length} av ${checks.length} testfrågor` : ''}.`}
+              : `Markera genomgången som klar när du förstått reglerna och exemplen${checks.length ? ` – du har klarat ${solvedCount} av ${checks.length} övningar` : ''}.`}
           </p>
           <div className="ls-end-actions">
             <button className="ls-btn ghost" onClick={() => markDone(lesson.id, !p.done)} aria-pressed={!!p.done}>
@@ -151,8 +153,18 @@ export function LessonPage({ id }: { id: string }) {
   )
 }
 
-function Block({ block: b, solved, onSolved }: { block: LessonBlock; solved: boolean; onSolved: () => void }) {
+function Block({ block: b, solved, onSolved, exerciseLabel }: { block: LessonBlock; solved: boolean; onSolved: () => void; exerciseLabel: (id: string) => string | null }) {
   switch (b.type) {
+    case 'problem':
+      return <ProblemBlock block={b} solved={solved} onSolved={onSolved} exerciseLabel={exerciseLabel} />
+    case 'order':
+      return <OrderBlock block={b} solved={solved} onSolved={onSolved} />
+    case 'spot':
+      return <SpotBlock block={b} solved={solved} onSolved={onSolved} />
+    case 'match':
+      return <MatchBlock block={b} solved={solved} onSolved={onSolved} />
+    case 'ladder':
+      return <LadderBlock block={b} />
     case 'text':
       return <MathText className="ls-text" text={b.text} />
     case 'term':
@@ -361,30 +373,15 @@ function Example({ block: b }: { block: Extract<LessonBlock, { type: 'example' }
 }
 
 function CheckBlock({ block: b, solved, onSolved }: { block: Extract<LessonBlock, { type: 'check' }>; solved: boolean; onSolved: () => void }) {
-  const settings = useSettings()
-  const kind = inputKind(b.answer)
-  const field = useRef<MathInputHandle>(null)
-  const [result, setResult] = useState<{ status: CheckStatus; message: string; hint?: string } | null>(null)
   const [showHint, setShowHint] = useState(false)
   const [showSolution, setShowSolution] = useState(false)
   const [correct, setCorrect] = useState(solved)
-  const mode = kind.mode === 'math' && settings.inputMode === 'text' ? 'text' : kind.mode === 'math' ? 'math' : 'text'
-
-  const submit = (raw?: string) => {
-    const input = raw ?? field.current?.plain() ?? ''
-    const r = checkAnswer(b.answer, input)
-    setResult(r)
-    if (r.status === 'correct') {
-      setCorrect(true)
-      setShowSolution(true)
-      onSolved()
-    }
-  }
 
   return (
     <section className={`ls-check ${correct ? 'solved' : ''}`}>
       <header>
-        <span className="ls-label">Testa dig själv</span>
+        {b.level && <GradeBadge level={b.level} />}
+        <span className="ls-label">{b.level === 'A' ? 'Testa dig själv · A-nivå' : 'Testa dig själv'}</span>
         {correct && (
           <span className="ls-check-ok">
             <Check size={14} strokeWidth={3} /> Klarad
@@ -393,40 +390,26 @@ function CheckBlock({ block: b, solved, onSolved }: { block: Extract<LessonBlock
       </header>
       <MathText className="ls-prompt" text={b.prompt} />
       <Figures figures={b.figures} />
-      {b.answer.type === 'choice' ? (
-        <div className="ex-choices">
-          {b.answer.options.map((o) => (
-            <button key={o} className="ex-check" onClick={() => submit(o)}>
-              {o}
+      <AnswerBox
+        answer={b.answer}
+        onCorrect={() => {
+          setCorrect(true)
+          setShowSolution(true)
+          onSolved()
+        }}
+        tools={
+          <>
+            {b.hint && !correct && (
+              <button onClick={() => setShowHint((s) => !s)} aria-expanded={showHint}>
+                <Lightbulb size={15} /> Ledtråd
+              </button>
+            )}
+            <button onClick={() => setShowSolution((s) => !s)} aria-expanded={showSolution}>
+              {showSolution ? 'Dölj lösningen' : 'Visa lösningen'}
             </button>
-          ))}
-        </div>
-      ) : (
-        <div className="ex-input-row">
-          <div className="ex-input">
-            <MathInput ref={field} mode={mode} label="Ditt svar" placeholder={kind.placeholder} symbols={kind.symbols} onEnter={() => submit()} onInput={() => result?.status === 'invalid' && setResult(null)} />
-            {b.answer.type === 'number' && b.answer.noun && <span className="ex-unit">{b.answer.noun}</span>}
-          </div>
-          <button className="ex-check" onClick={() => submit()}>
-            Kontrollera
-          </button>
-        </div>
-      )}
-      {result && <p className={`ex-msg ${result.status}`}>{result.status === 'correct' ? 'Rätt!' : result.message}</p>}
-      {result?.hint && result.status !== 'correct' && <p className="ex-msg tip">{result.hint}</p>}
-      <div className="ex-field-tools">
-        {kind.mode === 'math' && (
-          <button onClick={() => updateSettings({ inputMode: settings.inputMode === 'text' ? 'math' : 'text' })}>{settings.inputMode === 'text' ? 'Mattefält' : 'Vanlig text'}</button>
-        )}
-        {b.hint && !correct && (
-          <button onClick={() => setShowHint((s) => !s)} aria-expanded={showHint}>
-            <Lightbulb size={15} /> Ledtråd
-          </button>
-        )}
-        <button onClick={() => setShowSolution((s) => !s)} aria-expanded={showSolution}>
-          {showSolution ? 'Dölj lösningen' : 'Visa lösningen'}
-        </button>
-      </div>
+          </>
+        }
+      />
       {showHint && b.hint && !correct && <MathText className="ex-reveal hint" text={b.hint} />}
       {showSolution && <MathText className="ex-reveal facit" text={b.solution} />}
     </section>

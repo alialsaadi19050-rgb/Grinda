@@ -1,7 +1,7 @@
 // Ramen runt varje animation: duk, start/paus/återställ, reglage och avläsningar.
 // Själva rörelserna beskrivs i specs.ts som rena ritfunktioner.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { AnimSpec, Colors, Params } from './types.ts'
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import type { AnimSpec, Colors, Params, Slider } from './types.ts'
 
 function readColors(el: Element): Colors {
   const cs = getComputedStyle(el)
@@ -25,9 +25,20 @@ function readColors(el: Element): Colors {
 export function AnimFrame({ spec, caption, options }: { spec: AnimSpec; caption: string; options?: Record<string, number | string | boolean> }) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  // Reglagen kan bero på genomgångens inställningar, och `sliders: "A,k"` visar bara några av dem.
+  const sliders = useMemo<Slider[]>(() => {
+    const all = typeof spec.sliders === 'function' ? spec.sliders(options ?? {}) : (spec.sliders ?? [])
+    const only = typeof options?.sliders === 'string' ? options.sliders.split(',').map((k) => k.trim()) : null
+    return only ? all.filter((s) => only.includes(s.key)) : all
+  }, [spec, options])
+  const choices = useMemo(() => {
+    const only = typeof options?.choices === 'string' ? options.choices.split(',').map((k) => k.trim()) : null
+    return (spec.choices ?? []).filter((c) => !only || only.includes(c.key))
+  }, [spec, options])
   const initial = useMemo<Params>(() => {
     const p: Params = {}
-    for (const s of spec.sliders ?? []) p[s.key] = s.value
+    const all = typeof spec.sliders === 'function' ? spec.sliders(options ?? {}) : (spec.sliders ?? [])
+    for (const s of all) p[s.key] = s.value
     for (const c of spec.choices ?? []) p[c.key] = c.value
     return { ...p, ...(options ?? {}) }
   }, [spec, options])
@@ -56,7 +67,7 @@ export function AnimFrame({ spec, caption, options }: { spec: AnimSpec; caption:
     const el = wrap.current!
     const ro = new ResizeObserver(() => {
       const w = Math.max(260, el.clientWidth)
-      const h = Math.round(Math.min(440, w * spec.aspect))
+      const h = Math.round(Math.min(440, w * (w < 520 && spec.mobileAspect ? spec.mobileAspect : spec.aspect)))
       size.current = { w, h }
       const c = canvas.current!
       const dpr = window.devicePixelRatio || 1
@@ -84,6 +95,11 @@ export function AnimFrame({ spec, caption, options }: { spec: AnimSpec; caption:
         for (let i = 0; i < n; i++) spec.step(state.current, paramsRef.current, dt / n, t.current + (i * dt) / n)
       }
       t.current += dt
+      if (spec.tick) {
+        const next = { ...paramsRef.current, ...spec.tick(paramsRef.current, real) }
+        paramsRef.current = next
+        setParams(next)
+      }
       draw()
       raf = requestAnimationFrame(loop)
     }
@@ -100,6 +116,10 @@ export function AnimFrame({ spec, caption, options }: { spec: AnimSpec; caption:
 
   const reset = () => {
     t.current = 0
+    if (spec.resetParams) {
+      paramsRef.current = initial
+      setParams(initial)
+    }
     state.current = spec.init?.(paramsRef.current)
     setTick((n) => n + 1)
     draw()
@@ -112,21 +132,54 @@ export function AnimFrame({ spec, caption, options }: { spec: AnimSpec; caption:
     if (spec.resetOn?.includes(key)) reset()
   }
 
+  const setMany = (values: Params) => {
+    const next = { ...paramsRef.current, ...values }
+    paramsRef.current = next
+    setParams(next)
+  }
+
+  // Dra i figuren med musen eller fingret.
+  const dragging = useRef(false)
+  const pointAt = (e: PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const values = spec.pointer?.(size.current, paramsRef.current, e.clientX - r.left, e.clientY - r.top)
+    if (values) setMany(values)
+  }
+
   const readout = spec.readout?.(params) ?? []
+  const status = spec.status?.(params) ?? null
 
   return (
     <div className="anim">
       <div className="anim-stage" ref={wrap}>
-        <canvas ref={canvas} role="img" aria-label={caption} />
+        <canvas
+          ref={canvas}
+          role="img"
+          aria-label={caption}
+          className={spec.pointer ? 'drag' : undefined}
+          style={spec.pointer ? { touchAction: spec.touch ?? 'pan-y' } : undefined}
+          onPointerDown={(e) => {
+            if (!spec.pointer) return
+            dragging.current = true
+            setPlaying(false)
+            e.currentTarget.setPointerCapture(e.pointerId)
+            pointAt(e)
+          }}
+          onPointerMove={(e) => dragging.current && pointAt(e)}
+          onPointerUp={() => (dragging.current = false)}
+          onPointerCancel={() => (dragging.current = false)}
+        />
       </div>
       <div className="anim-controls">
-        <button className={`anim-play ${playing ? 'on' : ''}`} onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
-          {playing ? '❚❚ Paus' : '▶ Start'}
-        </button>
+        {!spec.still && (
+          <button className={`anim-play ${playing ? 'on' : ''}`} onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
+            {playing ? '❚❚ Paus' : '▶ Start'}
+          </button>
+        )}
         <button className="anim-reset" onClick={reset}>
           ↺ Återställ
         </button>
-        {spec.choices?.map((ch) => (
+        {choices.map((ch) => (
           <div key={ch.key} className="anim-choice" role="radiogroup" aria-label={ch.label}>
             {ch.options.map((o) => (
               <button key={o.value} role="radio" aria-checked={params[ch.key] === o.value} className={params[ch.key] === o.value ? 'on' : ''} onClick={() => set(ch.key, o.value)}>
@@ -137,9 +190,9 @@ export function AnimFrame({ spec, caption, options }: { spec: AnimSpec; caption:
         ))}
         {spec.extra?.(params)}
       </div>
-      {spec.sliders?.length ? (
+      {sliders.length ? (
         <div className="anim-sliders">
-          {spec.sliders.map((s) => (
+          {sliders.map((s) => (
             <label key={s.key} className="anim-slider">
               <span>
                 {s.label} <b>{Number(params[s.key]).toLocaleString('sv-SE', { maximumFractionDigits: s.digits ?? 2 })}{s.unit ? ` ${s.unit}` : ''}</b>
@@ -154,6 +207,16 @@ export function AnimFrame({ spec, caption, options }: { spec: AnimSpec; caption:
           {readout.map((r, i) => (
             <span key={i}>{r}</span>
           ))}
+        </p>
+      )}
+      {status && (
+        <p className={`anim-status ${status.ok ? 'ok' : ''}`} role="status">
+          <span>{status.text}</span>
+          {status.next && (
+            <button className="anim-next" onClick={() => setMany(status.next!)}>
+              {status.nextLabel ?? 'Nästa'}
+            </button>
+          )}
         </p>
       )}
     </div>

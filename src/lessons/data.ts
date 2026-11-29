@@ -1,7 +1,7 @@
 // Lättviktiga hjälpare för genomgångarna, så att startsidan kan visa dem utan att ladda
 // mattefältet och resten av genomgångssidan.
 import { useEffect, useState } from 'react'
-import type { Lesson } from '../content/types.ts'
+import type { Lesson, LessonBlock } from '../content/types.ts'
 import { loadLessons } from '../content/load.ts'
 
 export function useLessons(): Lesson[] | null {
@@ -24,3 +24,6 @@ export const lessonBack = (): string | null => {
   return back && back.startsWith('#/') ? back : null
 }
 export const practiceHref = (l: Lesson) => `#/kapitel/${l.chapter}?avsnitt=${encodeURIComponent(l.section)}&omrade=${encodeURIComponent(l.topic)}`
+
+/** Övningar som kan klaras: testfrågor, uppgifter steg för steg, sätt i ordning, hitta felet och para ihop. */
+export const isTask = (b: LessonBlock) => b.type === 'check' || b.type === 'problem' || b.type === 'order' || b.type === 'spot' || b.type === 'match'

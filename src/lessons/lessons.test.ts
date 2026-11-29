@@ -39,6 +39,16 @@ function texts(b: LessonBlock): string[] {
       return [b.caption]
     case 'figure':
       return [b.caption ?? '']
+    case 'problem':
+      return [b.title, b.prompt, b.why ?? '', b.model ?? '', ...b.steps.flatMap((s) => [s.ask, s.explain, s.hint ?? '']), ...(b.rubric ?? []).map((r) => r.text)]
+    case 'order':
+      return [b.title ?? '', b.prompt, b.explain ?? '', ...b.items]
+    case 'spot':
+      return [b.title ?? '', b.prompt, b.explain, ...b.lines]
+    case 'match':
+      return [b.title ?? '', b.prompt, b.explain ?? '', ...b.pairs.flatMap((p) => [p.left, p.right])]
+    case 'ladder':
+      return [b.title, ...b.rungs.flatMap((r) => [r.prompt, r.answer, r.note])]
   }
 }
 
@@ -71,10 +81,18 @@ describe.skipIf(!lessons.length)('genomgångarna', () => {
           for (const f of formulas(t)) expect(() => katex.renderToString(f.tex, { throwOnError: true, displayMode: f.display }), f.tex).not.toThrow()
     })
     it(`${l.id}: facit till testfrågorna godkänns`, () => {
+      const answers = l.blocks.flatMap((b) => (b.type === 'check' ? [{ answer: b.answer, where: b.prompt }] : b.type === 'problem' ? b.steps.flatMap((s) => (s.answer ? [{ answer: s.answer, where: `${b.title}: ${s.ask}` }] : [])) : []))
+      for (const { answer, where } of answers) {
+        if (answer.type === 'choice') expect(answer.options, where).toContain(answer.value)
+        for (const input of canonical(answer)) expect(checkAnswer(answer, input), `${where} → ${input}`).toMatchObject({ status: 'correct' })
+      }
+    })
+    it(`${l.id}: övningarna hänger ihop`, () => {
       for (const b of l.blocks) {
-        if (b.type !== 'check') continue
-        if (b.answer.type === 'choice') expect(b.answer.options, b.prompt).toContain(b.answer.value)
-        for (const input of canonical(b.answer)) expect(checkAnswer(b.answer, input), `${b.prompt} → ${input}`).toMatchObject({ status: 'correct' })
+        if (b.type === 'spot') expect(b.wrong >= 0 && b.wrong < b.lines.length, b.prompt).toBe(true)
+        if (b.type === 'order') expect(new Set(b.items).size, b.prompt).toBe(b.items.length)
+        if (b.type === 'match') expect(new Set(b.pairs.map((p) => p.right)).size, b.prompt).toBe(b.pairs.length)
+        if (b.type === 'problem') expect(b.steps.length, b.title).toBeGreaterThan(0)
       }
     })
   }
