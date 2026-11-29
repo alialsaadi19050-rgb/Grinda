@@ -14,6 +14,7 @@ import { MaxBackdrop, MaxButton, useMaximize } from '../ui/Maximize.tsx'
 import { updateSettings, useSettings } from '../settings/settings.ts'
 import { KeyHelper, UNIT_SYMBOLS } from '../check/KeyHelper.tsx'
 import { prettyUnit, splitQuantity } from '../check/units.ts'
+import { facitInput } from '../check/facitInput.ts'
 
 const MAX_TRIES = 3
 
@@ -180,6 +181,8 @@ function AnswerField({ ex, index, part, previous, onSolved, onAttempt }: { ex: E
   })
   const field = useRef<MathInputHandle>(null)
   const unitRef = useRef<HTMLInputElement>(null)
+  /** Ökas när facitsvaret fylls i, så att svarsrutorna ritas om med det. */
+  const [fill, setFill] = useState(0)
   /** Rutan som teckenhjälpen skriver i (den senast använda). */
   const lastBox = useRef<number>(-1)
   const box = useRef<HTMLDivElement>(null)
@@ -235,6 +238,17 @@ function AnswerField({ ex, index, part, previous, onSolved, onAttempt }: { ex: E
     onAttempt()
     void recordAttempt({ exerciseId: ex.id, part: index, label: part.label, input: w.input, status: 'correct', self: true, hintUsed: showHint, overrides: w.uid })
     succeed(w.input, 'Okej, ditt svar räknas som rätt.')
+  }
+
+  /** Du har jämfört med facit och vet att du har rätt – slipp skriva in svaret. */
+  const markFromFacit = () => {
+    if (correct) return
+    const input = facitInput(part.answer)
+    setLastWrong(null)
+    setFill((f) => f + 1)
+    if (answer.type === 'set-expression') setVenn((v) => ({ ...v, shaded: exprToRegions(input, v.labels) }))
+    void save('correct', input, true)
+    succeed(input, tries ? 'Klar! Dina missade försök finns kvar i statistiken.' : PRAISE[index % PRAISE.length])
   }
 
   const succeed = (input: string, message: string) => {
@@ -387,7 +401,7 @@ function AnswerField({ ex, index, part, previous, onSolved, onAttempt }: { ex: E
           {boxes ? (
             <div className="ex-boxes">
               {Array.from({ length: boxes }, (_, i) => (
-                <label key={i} className="ex-box">
+                <label key={`${fill}-${i}`} className="ex-box">
                   <span>{answer.type === 'list' && answer.labels?.[i] ? answer.labels[i] : answer.type === 'list' && answer.ordered ? `${ordinal(i)} ${hasVariables ? 'termen' : 'talet'}` : `${hasVariables ? 'Term' : 'Tal'} ${i + 1}`}</span>
                   <div className="ex-input">
                     <MathInput
@@ -416,6 +430,7 @@ function AnswerField({ ex, index, part, previous, onSolved, onAttempt }: { ex: E
           ) : (
           <div className={`ex-input ${unit ? 'with-unit' : ''}`}>
             <MathInput
+              key={fill}
               ref={field}
               mode={textMode === 'text' ? 'text' : 'math'}
               initial={(solvedSplit ? solvedSplit.number : solvedInput) ?? ''}
@@ -428,6 +443,7 @@ function AnswerField({ ex, index, part, previous, onSolved, onAttempt }: { ex: E
             />
             {unit && (
               <input
+                key={fill}
                 ref={unitRef}
                 className="ex-unit-input"
                 defaultValue={solvedSplit?.unit ?? ''}
@@ -543,6 +559,14 @@ function AnswerField({ ex, index, part, previous, onSolved, onAttempt }: { ex: E
           {part.ownSolution && <p className="ex-own">Egen lösning – källan har inget facit för den här uppgiften.</p>}
           <MathText text={`**${part.ownSolution ? 'Svar' : 'Facit'}:** ${part.facit}`} />
           <Figures figures={part.facitFigures} />
+          {!correct && !(kind.mode === 'self' && selfStage === 'compare') && (
+            <div className="ex-facit-ok">
+              <span>Stämmer ditt svar med facit?</span>
+              <button className="ex-check" onClick={markFromFacit} title="Räknas som rätt utan att du behöver skriva in svaret">
+                <Check size={16} strokeWidth={3} /> Ja, räkna som rätt
+              </button>
+            </div>
+          )}
           {part.solution && <Solution className="ex-solution" text={part.solution} figures={part.solutionFigures} />}
         </div>
       )}

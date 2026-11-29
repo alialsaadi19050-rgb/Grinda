@@ -902,6 +902,27 @@ kbd {
 .ex-field-fig .figure-svg {
   max-width: 150px;
 }
+.ex-facit-ok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(var(--accent-rgb), 0.08);
+}
+.ex-facit-ok span {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ex-facit-ok .ex-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+}
 .ex-overrule {
   display: inline-flex;
   align-items: center;
