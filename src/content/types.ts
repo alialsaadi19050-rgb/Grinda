@@ -305,6 +305,17 @@ export type AnimationKind =
   | 'diffraction'
   | 'interference'
   | 'earthquake'
+  // Fysik 2 kapitel 3: elektromagnetism
+  | 'f3-efield'
+  | 'f3-rc'
+  | 'f3-wire'
+  | 'f3-coil'
+  | 'f3-lorentz'
+  | 'f3-induction'
+  | 'f3-generator'
+  | 'f3-ac'
+  | 'f3-lc'
+  | 'f3-transformer'
   // Matte 4: grafer med reglage
   | 'm4-circle'
   | 'm4-wave'

@@ -34,4 +34,4 @@ export function KeyHelper({ target, label = 'Teckenhjälp' }: { target: () => Ma
 }
 
 /** Tecken för enhetsfältet. */
-export const UNIT_SYMBOLS = ['²', '³', '/', '·', '°', 'µ']
+export const UNIT_SYMBOLS = ['²', '³', '/', '·', '°', 'µ', 'Ω']
