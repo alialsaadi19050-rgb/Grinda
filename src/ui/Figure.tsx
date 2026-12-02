@@ -25,7 +25,10 @@ function InlineSvg({ src, alt, width }: { src: string; alt: string; width?: numb
       className="figure-svg"
       role="img"
       aria-label={alt}
-      style={{ width: width ? `min(100%, ${width}px)` : undefined }}
+      // En fast bredd (inte min(100%, …)): i en behållare som anpassar sig efter innehållet
+      // har 100% inget att räkna mot, och då blev figuren 300 px (SVG:ns standardbredd).
+      // max-width ligger i base.css så att deluppgifternas mindre tak går före.
+      style={width ? { width: `${width}px` } : undefined}
       dangerouslySetInnerHTML={markup ? { __html: markup } : undefined}
     />
   )
@@ -85,7 +88,7 @@ function Venn({ spec, alt }: { spec: VennSpec; alt: string }) {
   }, [spec, w, h])
 
   return (
-    <div className="figure-venn" role="img" aria-label={alt} style={{ width: `min(100%, ${w}px)`, aspectRatio: `${w} / ${h}` }}>
+    <div className="figure-venn" role="img" aria-label={alt} style={{ width: `${w}px`, aspectRatio: `${w} / ${h}` }}>
       <canvas ref={canvas} />
       <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         <rect x={inset} y={inset} width={w - 2 * inset} height={h - 2 * inset} />

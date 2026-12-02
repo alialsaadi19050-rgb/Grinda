@@ -107,6 +107,16 @@ a {
   gap: 18px;
   align-items: flex-end;
   margin: 10px 0 14px;
+  /* Figurerna har en fast bredd men får krympa på smala skärmar. */
+  max-width: 100%;
+}
+.figure-svg,
+.figure-venn {
+  max-width: 100%;
+}
+.figures > .figure-svg,
+.figures > .figure-venn {
+  min-width: 0;
 }
 .figure-svg svg {
   display: block;
