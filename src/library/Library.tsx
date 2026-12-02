@@ -19,6 +19,8 @@ import { fetchBoard, useInbox, type Friend } from '../social/api.ts'
 import '../game/game.css'
 import { AnnouncementBanner } from '../admin/AnnouncementBanner.tsx'
 import { Nav as NavBar, type NavPage } from './Nav.tsx'
+import { ChapterTabs } from './ChapterTabs.tsx'
+import { useChapter } from '../subject/chapter.ts'
 import '../social/social.css'
 import { recommend, useProgress, type Progress, type Status } from '../progress/progress.ts'
 import './library.css'
@@ -51,11 +53,18 @@ export function Library() {
   const lp = useLessonProgress()
   const progress = useProgress(content?.exercises)
   const [settingsOpen, setSettingsOpen] = useState<false | 'tablet' | 'study'>(false)
-  if (!content || !progress) return <div className="mk-loading">Laddar …</div>
+  const [chapter, setChapter] = useChapter(content?.index.chapters)
+  if (!content || !progress || !chapter) return <div className="mk-loading">Laddar …</div>
 
   const { exercises } = content
   const st = (e: Exercise) => progress.byExercise[e.id].status
-  const featured = recommend(exercises, progress)
+  // Stigen och ”Kör igång” följer kapitlet som är valt högst upp.
+  const inChapter = exercises.filter((e) => e.chapter === chapter.id)
+  const featured = recommend(inChapter.length ? inChapter : exercises, progress)
+  const chapterCount = (id: number) => {
+    const all = exercises.filter((e) => e.chapter === id)
+    return { solved: all.filter((e) => st(e) === 'correct').length, total: all.length }
+  }
   const resume = [
     ...exercises.filter((e) => st(e) === 'attempted').sort((a, b) => progress.byExercise[b.id].lastAt - progress.byExercise[a.id].lastAt),
     ...exercises.slice(Math.max(0, exercises.indexOf(featured))).filter((e) => st(e) === 'new').slice(0, 6),
@@ -71,8 +80,9 @@ export function Library() {
         <AnnouncementBanner />
         <div className="sg-grid">
           <div className="sg-main">
+            <ChapterTabs chapters={content.index.chapters} current={chapter.id} onSelect={setChapter} count={chapterCount} />
             <Hero ex={featured} progress={progress} sectionTitle={content.sections.find((s) => s.section === featured.section)} onGoal={() => setSettingsOpen('study')} />
-            {content.index.chapters.map((c) => (
+            {content.index.chapters.filter((c) => c.id === chapter.id).map((c) => (
               <ChapterPath key={c.id} chapter={c} content={content} progress={progress} lessons={lessons ?? []} lessonDone={(id) => !!lp[id]?.done} featured={featured} redo={redo.filter((e) => e.chapter === c.id)} />
             ))}
           </div>
@@ -123,7 +133,8 @@ export type { NavPage }
 export function Nav(props: { streak: number; onSettings: () => void; active: NavPage }) {
   const subject = useSubject()
   const content = useContent()
-  const firstChapter = content?.index.chapters[0]?.id ?? (subject === 'fysik' ? 102 : subject === 'matte4' ? 402 : 1)
+  const [chapter] = useChapter(content?.index.chapters)
+  const firstChapter = chapter?.id ?? (subject === 'fysik' ? 102 : subject === 'matte4' ? 402 : 1)
   return <NavBar {...props} firstChapter={firstChapter} />
 }
 

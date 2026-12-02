@@ -4,6 +4,8 @@ import { lessonExamStatus } from '../exam/exams.ts'
 import { Poster, motifFor } from '../design/Cover.tsx'
 import { Check, Play } from '../design/icons.tsx'
 import { Nav, useContent } from '../library/Library.tsx'
+import { ChapterTabs } from '../library/ChapterTabs.tsx'
+import { useChapter } from '../subject/chapter.ts'
 import { useProgress } from '../progress/progress.ts'
 import { SettingsDialog } from '../settings/SettingsDialog.tsx'
 import { ThemeEditor } from '../design/ThemeEditor.tsx'
@@ -14,11 +16,15 @@ import './lessons.css'
 
 export function LessonsIndex() {
   const content = useContent()
-  const lessons = useLessons()?.filter((l) => content?.index.chapters.some((c) => c.id === l.chapter))
+  const allLessons = useLessons()?.filter((l) => content?.index.chapters.some((c) => c.id === l.chapter))
   const progress = useProgress(content?.exercises)
   const lp = useLessonProgress()
   const [settingsOpen, setSettingsOpen] = useState(false)
-  if (!lessons || !content || !progress) return <div className="mk-loading">Laddar …</div>
+  // Bara kapitlet som är valt (det senaste om du inte valt något). Kapitel utan genomgångar går inte att välja.
+  const withLessons = content?.index.chapters.filter((c) => allLessons?.some((l) => l.chapter === c.id))
+  const [chapter, setChapter] = useChapter(withLessons)
+  if (!allLessons || !content || !progress) return <div className="mk-loading">Laddar …</div>
+  const lessons = chapter ? allLessons.filter((l) => l.chapter === chapter.id) : allLessons
 
   if (!lessons.length) return <div className="mk-loading">Genomgångarna finns inte i den här versionen av boken än.</div>
   const done = lessons.filter((l) => lp[l.id]?.done).length
@@ -40,6 +46,20 @@ export function LessonsIndex() {
           <Play size={18} /> {lp[upNext.id]?.seen ? 'Fortsätt' : 'Börja'} med {upNext.title}
         </a>
       </section>
+
+      {chapter && withLessons && (
+        <div className="li-chtabs">
+          <ChapterTabs
+            chapters={withLessons}
+            current={chapter.id}
+            onSelect={setChapter}
+            count={(id) => {
+              const ls = allLessons.filter((l) => l.chapter === id)
+              return { solved: ls.filter((l) => lp[l.id]?.done).length, total: ls.length }
+            }}
+          />
+        </div>
+      )}
 
       {sections.map((s) => (
         <section key={s.id} className="li-section">

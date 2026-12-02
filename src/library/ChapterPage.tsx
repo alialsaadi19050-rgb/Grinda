@@ -1,4 +1,5 @@
 import { setSubject, subjectOf } from '../subject/subject.ts'
+import { setChapter } from '../subject/chapter.ts'
 import { EXAMS, examStatus, inExam as inExamStatus } from '../exam/exams.ts'
 import { useEffect, useMemo, useState } from 'react'
 import type { Exercise, Level } from '../content/types.ts'
@@ -40,7 +41,10 @@ export function ChapterPage({ chapterId }: { chapterId: number }) {
   // En länk till ett kapitel i det andra ämnet byter ämne.
   useEffect(() => {
     const c = everything?.index.chapters.find((x) => x.id === chapterId)
-    if (c) setSubject(subjectOf(c))
+    if (!c) return
+    setSubject(subjectOf(c))
+    // Kapitlet du öppnar blir det som stigen och Lär dig visar.
+    setChapter(subjectOf(c), c.id)
   }, [everything, chapterId])
   const progress = useProgress(content?.exercises)
   const bookmarks = useBookmarks()
