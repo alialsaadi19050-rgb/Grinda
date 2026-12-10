@@ -71,6 +71,25 @@ export const EXAMS: Exam[] = [
     pages: 's. 52–76, 78–84, diagnos s. 91, 92–97 (prov 2/12)',
     lessons: {},
   },
+  {
+    // Matte 5, kapitel 2 – enligt lärarens lista "Till prov 2 MA5". Hela s. 66–117 ingår,
+    // plus bevisavsnittet och några repetitionsuppgifter ur Matte 4.
+    id: 'matte5-prov2',
+    title: 'prov 2',
+    chapter: 2,
+    lists: [
+      '2101-2173',
+      '2201-2273',
+      '2301-2316',
+      // Matte 4: 1.3 Bevis och bevismetoder (s. 26–31)
+      '1301-1327',
+      // Aktiviteter, historik, tema, Diagnos 2 och blandade övningar (s. 66–117), och ur Matte 4:
+      // Diagnos 1: 8, 9 · Blandade 1A: 5, 6, 10, 18, 24 · Blandade 1B: 4, 10, 17, 24
+      '1-33',
+    ],
+    pages: 'Matte 5 s. 66–117 · Matte 4 s. 26–31, Diagnos 1 s. 45 (8, 9), Blandade 1A s. 46–47 (5, 6, 10, 18, 24), Blandade 1B s. 48–49 (4, 10, 17, 24)',
+    lessons: {},
+  },
 ]
 
 /** Uppgiftsnummer → vilka deluppgifter som ingår (null = hela uppgiften). */

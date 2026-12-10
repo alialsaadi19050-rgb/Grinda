@@ -147,6 +147,8 @@ describe('uttryck', () => {
     expect(isExpanded(math.parse('3*(x+1)'))).toBe(false)
     expect(isFactored(math.parse('(x+1)*(x-1)'))).toBe(true)
     expect(isFactored(math.parse('x^2-1'))).toBe(false)
+    expect(isFactored(math.parse('2*(p-1)^2'))).toBe(true)
+    expect(isFactored(math.parse('2*(p^2-2p+1)'))).toBe(false)
   })
 })
 
@@ -325,5 +327,32 @@ describe('exponenter som fastnat i mattefältet', () => {
   it('rör inte riktiga variabelexponenter', () => {
     expect(checkAnswer({ type: 'expression', value: '2^(2n)', variables: ['n'] }, '2^(2n)').status).toBe('correct')
     expect(checkAnswer({ type: 'expression', value: '2^(2n)', variables: ['n'] }, '2^2*n').status).not.toBe('correct')
+  })
+})
+
+describe('primtalsfaktorer', () => {
+  const a: Answer = { type: 'expression', value: '2^2*3^2*19*23', variables: [], form: 'prime-factors' }
+  it('godkänner primtal i valfri form', () => {
+    expect(checkAnswer(a, '2 · 2 · 3 · 3 · 19 · 23').status).toBe('correct')
+    expect(checkAnswer(a, '2^2 · 3^2 · 23 · 19').status).toBe('correct')
+  })
+  it('kräver att alla faktorer är primtal', () => {
+    expect(checkAnswer(a, '4 · 9 · 437').status).toBe('partial')
+    expect(checkAnswer(a, '15732').status).toBe('partial')
+  })
+  it('säger till när produkten är fel', () => {
+    expect(checkAnswer(a, '2 · 3 · 19 · 23').status).toBe('incorrect')
+  })
+  it('ett primtal skrivs som det är', () => {
+    expect(checkAnswer({ ...a, value: '23' }, '23').status).toBe('correct')
+  })
+})
+
+describe('talföljder med (-1)^n', () => {
+  const a: Answer = { type: 'expression', value: '(-1)^n', variables: ['n'] }
+  it('godkänns och prövas med heltal', () => {
+    expect(checkAnswer(a, '(-1)^n').status).toBe('correct')
+    expect(checkAnswer(a, '-(-1)^(n+1)').status).toBe('correct')
+    expect(checkAnswer(a, '(-1)^(n+1)').status).toBe('incorrect')
   })
 })

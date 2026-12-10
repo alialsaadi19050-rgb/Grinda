@@ -370,7 +370,11 @@ export function isExpanded(node: MathNode): boolean {
 export function isFactored(node: MathNode): boolean {
   let n = strip(node)
   if (isOp(n, 'unaryMinus')) n = args(n)[0]
-  if (isOp(n, 'multiply')) return args(n).filter((a) => hasVariable(a)).length >= 2 || args(n).some((a) => a.type === 'OperatorNode' && isOp(a, 'factorial'))
+  if (isOp(n, 'multiply')) {
+    const factors = args(n)
+    // 2(p − 1)² är också faktoriserat: en konstant gånger en potens av ett uttryck.
+    return factors.filter((a) => hasVariable(a)).length >= 2 || factors.some((a) => a.type === 'OperatorNode' && isOp(a, 'factorial')) || factors.some((a) => isOp(strip(a), 'pow') && hasVariable(a))
+  }
   if (isOp(n, 'pow')) return true
   return false
 }
@@ -438,15 +442,37 @@ export function checkExpression(a: ExpressionAnswer, raw: string): CheckResult {
   const user = parseExpr(a.degrees ? raw.replace(/°/g, '') : raw, a.variables, !hasVarExponent(a.value))
   if ('error' in user) return invalid(user.error)
   const target = math.parse(combinatorics(explicitMultiplication(a.value, a.variables)))
-  const integers = a.value.includes('!') || raw.includes('!')
+  // Fakulteter och (-1)^n är bara definierade för heltal: pröva då med heltal.
+  const integers = a.value.includes('!') || raw.includes('!') || /\(-[\d.]+(\/[\d.]+)?\)\^/.test(a.value)
   if (!equivalent(user, target, a.variables, integers, a.degrees)) {
     const negated = math.parse(`-(${target.toString()})`)
     if (equivalent(user, negated, a.variables, integers, a.degrees)) return wrong('Kolla tecknen – ditt uttryck är facits med omvänt tecken.')
+    if (!a.variables.length) return wrong('Multiplicera ihop dina faktorer och jämför med talet.')
     return wrong('Pröva att sätta in ett tal för ' + a.variables[0] + ' i både ditt uttryck och det ursprungliga och jämför.')
   }
   if (a.form === 'expanded' && !isExpanded(user)) return partial('Rätt värde!', 'Men uppgiften vill att du utvecklar uttrycket – inga parenteser kvar.')
   if (a.form === 'factored' && !isFactored(user)) return partial('Rätt värde!', 'Men uppgiften vill att du skriver det som en produkt (faktoriserar).')
+  if (a.form === 'prime-factors' && !isPrimeFactored(user)) return partial('Rätt värde!', 'Men dela upp talet helt i primtal – alla faktorer ska vara primtal, t.ex. 2 · 2 · 3 · 7.')
   return ok()
+}
+
+const isPrime = (n: number) => {
+  if (!Number.isInteger(n) || n < 2) return false
+  for (let d = 2; d * d <= n; d++) if (n % d === 0) return false
+  return true
+}
+
+/** En produkt av primtal (eller primtalspotenser), t.ex. 2 · 2 · 3, 2^2 · 3 eller bara 23. */
+export function isPrimeFactored(node: MathNode): boolean {
+  const n = strip(node)
+  const constant = (m: MathNode) => (m.type === 'ConstantNode' ? Number((m as unknown as { value: unknown }).value) : NaN)
+  if (isOp(n, 'multiply')) return args(n).every(isPrimeFactored)
+  if (isOp(n, 'pow')) {
+    const [base, exp] = args(n)
+    const e = constant(exp)
+    return isPrime(constant(base)) && Number.isInteger(e) && e >= 1
+  }
+  return isPrime(constant(n))
 }
 
 /* ---------- Listor ---------- */

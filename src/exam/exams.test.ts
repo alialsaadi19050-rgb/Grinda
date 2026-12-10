@@ -43,6 +43,11 @@ describe('provlistan', () => {
     expect(examStatus({ ...ex('201'), section: 'f2-ljud' })?.included).toBe('all')
   })
 
+  it('matte 5 prov 2: hela kapitlet och Matte 4-bevisen ingår', () => {
+    for (const n of ['2101', '2173', '2273', '2316', '1301', '1327', '1', '33']) expect(examStatus(ex(n, [null], 2))?.included, n).toBe('all')
+    expect(examStatus(ex('2174', [null], 2))?.included).toBe('none')
+  })
+
   it('bryr sig inte om andra kapitel', () => {
     expect(examStatus(ex('1101', [null], 1))).toBeNull()
   })
